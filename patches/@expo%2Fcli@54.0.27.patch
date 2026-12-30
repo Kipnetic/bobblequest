@@ -1,0 +1,38 @@
+diff --git a/build/src/utils/npm.js b/build/src/utils/npm.js
+index 3b13756da35effb57a4364a176dbb59d8211ee3a..b99cf1b8f1e2b56baaf8e9bb025ac69deac29464 100644
+--- a/build/src/utils/npm.js
++++ b/build/src/utils/npm.js
+@@ -155,8 +155,6 @@ async function getNpmUrlAsync(packageName) {
+     }
+     throw new _errors.CommandError('Expected results of `npm view ...` to be an array or string. Instead found: ' + results);
+ }
+-// @ts-ignore
+-const pipeline = (0, _util().promisify)(_stream().Stream.pipeline);
+ async function downloadAndExtractNpmModuleAsync(npmName, props) {
+     const url = await getNpmUrlAsync(npmName);
+     debug('Fetch from URL:', url);
+@@ -180,16 +178,19 @@ async function extractNpmTarballAsync(stream, props) {
+     const { cwd, strip, name, fileList = [], filter } = props;
+     await (0, _dir.ensureDirectoryAsync)(cwd);
+     const hash = _crypto().default.createHash(props.checksumAlgorithm ?? 'md5');
+-    const transformStream = new (_stream()).PassThrough();
+-    transformStream.on('data', (chunk)=>{
++    // tar 8 has no Node.js stream interface, so read the archive first and extract it from memory.
++    const chunks = [];
++    for await (const chunk of stream){
+         hash.update(chunk);
+-    });
+-    await pipeline(stream, transformStream, (0, _tar().extract)({
++        chunks.push(chunk);
++    }
++    await (0, _tar().extract)({
++        input: Buffer.concat(chunks),
+         cwd,
+         filter,
+         onentry: (0, _createFileTransform.createEntryResolver)(name),
+         strip: strip ?? 1
+-    }, fileList));
++    }, fileList);
+     return hash.digest('hex');
+ }
+ 

@@ -46,7 +46,7 @@ const UserDataSchema = z.object({
   image_url: z.string().url().nullable().optional(),
   primary_email_address_id: z.string().nullable().optional(),
   email_addresses: z.array(EmailAddressSchema).default([]),
-  public_metadata: z.record(z.unknown()).optional(),
+  public_metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 const UserDeletedDataSchema = z.object({

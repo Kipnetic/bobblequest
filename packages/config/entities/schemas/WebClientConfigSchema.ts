@@ -73,7 +73,7 @@ export const WebClientConfigSchema = z.object({
         .transform((v) => (v === '' ? undefined : v))
         .describe('NEXT_PUBLIC_REVENUECAT_PUBLIC_API_KEY — absent/empty → NoOp tracker'),
     })
-    .default({}),
+    .prefault({}),
   environment: EnvironmentSchema.default('development'),
 })
 

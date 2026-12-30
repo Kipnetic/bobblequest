@@ -195,7 +195,7 @@ export class ConfigRepositoryImpl implements ConfigRepository {
     const systemSchema =
       'system' in schemaShape
         ? /* v8 ignore next */
-          (schemaShape.system as z.ZodTypeAny)
+          (schemaShape.system as z.ZodType<SystemConfig>)
         : ConfigValuesSchema.shape.system
     /* v8 ignore next */
     const railwayEnv = process.env.RAILWAY_ENVIRONMENT_NAME
@@ -233,7 +233,7 @@ export class ConfigRepositoryImpl implements ConfigRepository {
     const posthogSchema =
       'posthog' in shape
         ? /* v8 ignore next */
-          (shape.posthog as z.ZodTypeAny)
+          (shape.posthog as z.ZodType<PostHogConfig>)
         : ConfigValuesSchema.shape.posthog
     return posthogSchema.parse({
       apiKey: process.env.POSTHOG_API_KEY ?? process.env.EXPO_PUBLIC_POSTHOG_KEY,
@@ -246,8 +246,8 @@ export class ConfigRepositoryImpl implements ConfigRepository {
     const shape = (this._schema as z.ZodObject<z.ZodRawShape>).shape ?? {}
     if ('analytics' in shape) {
       // Consumer schema declares analytics: parse through its own validation
-      const analyticsSchema = shape.analytics as z.ZodTypeAny
-      return analyticsSchema.parse(this._buildAnalyticsRaw()) as AnalyticsConfig
+      const analyticsSchema = shape.analytics as z.ZodType<AnalyticsConfig>
+      return analyticsSchema.parse(this._buildAnalyticsRaw())
     }
     // Schema-scoped consumers that don't declare analytics: return lenient result
     // (apiKey may be absent; schema default of `enabled: true` applies)
@@ -334,7 +334,7 @@ export class ConfigRepositoryImpl implements ConfigRepository {
     const revenueCatSchema =
       'revenueCat' in shape
         ? /* v8 ignore next */
-          (shape.revenueCat as z.ZodTypeAny)
+          (shape.revenueCat as z.ZodType<RevenueCatConfig>)
         : ConfigValuesSchema.shape.revenueCat
     return revenueCatSchema.parse({
       apiKey: process.env.CORE_REVENUE_CAT_API_KEY,
@@ -355,7 +355,7 @@ export class ConfigRepositoryImpl implements ConfigRepository {
     /* v8 ignore next */
     const shape = (this._schema as z.ZodObject<z.ZodRawShape>).shape ?? {}
     if ('client' in shape) {
-      return (shape.client as z.ZodTypeAny).parse({
+      return (shape.client as z.ZodType<ConfigValues['client']>).parse({
         trpcUrl:
           process.env.VITE_API_URL ??
           process.env.NEXT_PUBLIC_TRPC_URL ??

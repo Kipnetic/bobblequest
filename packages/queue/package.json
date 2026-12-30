@@ -22,7 +22,8 @@
     "@t/config": "workspace:*",
     "@t/dependency-injection": "workspace:*",
     "@t/logging": "workspace:*",
-    "bullmq": "^5.0.0"
+    "bullmq": "^6.9.8",
+    "ioredis": "^5.4.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.13",
