@@ -18,6 +18,21 @@ title = "BobbleQuest gitleaks config"
 [extend]
 useDefault = true
 
+# The built-in rules do not know these. Test values are allowed below.
+[[rules]]
+id = "connection-string-password"
+description = "Password inside a database, cache or queue URL"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[a-z0-9]+)?://[^\s:@/'"`]*:([^\s@/'"`<>{}$]{12,})@'''
+entropy = 3
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp"]
+
+[[rules]]
+id = "provider-secret"
+description = "PostHog personal, webhook signing, OpenRouter, Resend or Google OAuth client secret"
+regex = '''\b(phx_[A-Za-z0-9]{30,}|whsec_[A-Za-z0-9+/=]{24,}|sk-or-v1-[a-f0-9]{64}|re_[A-Za-z0-9]{6,}_[A-Za-z0-9]{20,}|GOCSPX-[A-Za-z0-9_-]{20,})'''
+entropy = 3
+keywords = ["phx_", "whsec_", "sk-or-v1-", "re_", "gocspx-"]
+
 [[allowlists]]
 description = "Publishable keys, sent to every visitor's browser by design: Clerk and Stripe pk_, PostHog project phc_. Their secret counterparts (sk_, phx_) are still reported."
 regexes = [
@@ -31,5 +46,11 @@ regexes = [
   '''YOUR_TOKEN''',
   '''^sk_test_placeholder$''',
   '''(?i)^sk_(live|test)_abcdefghijklmnop''',
-  '''eyJzdWIiOiIxMjM0NTY3ODkwI''',
+  '''\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
+]
+
+[[allowlists]]
+description = "Local development passwords and made-up test values"
+regexes = [
+  '''^redispassword$''',
 ]

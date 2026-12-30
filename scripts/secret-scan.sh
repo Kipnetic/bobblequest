@@ -2,9 +2,12 @@
 # Secret scan. CI runs this; by hand: `bash scripts/secret-scan.sh`.
 #
 #   1. Prove the scanner works: with this repo's own .gitleaks.toml it must find
-#      a planted fake token. A config with no rules reports "no leaks found"
-#      over anything, so a broken scan looks exactly like a clean one.
-#   2. Scan every file in the checkout.
+#      a planted fake token and a planted database password. A config with no
+#      rules reports "no leaks found" over anything, so a broken scan looks
+#      exactly like a clean one.
+#   2. Scan every file git tracks, as staged. Ignored files such as .env.local
+#      are left out: they are meant to hold secrets. Gitleaks itself skips
+#      images, fonts, lockfiles and its own config.
 #   3. On a pull request, scan each of its commits as well: a secret added in
 #      one commit and deleted in the next is still on GitHub.
 #
@@ -13,6 +16,7 @@
 # otherwise fail an unrelated change.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+CONFIG="$PWD/.gitleaks.toml"
 
 VERSION=8.30.1
 case "$(uname -s)-$(uname -m)" in
@@ -37,7 +41,7 @@ esac
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-curl -sSfL --retry 3 -o "$WORK/gitleaks.tar.gz" \
+curl -sSfL --retry 3 --retry-all-errors --connect-timeout 15 --max-time 120 -o "$WORK/gitleaks.tar.gz" \
   "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_${ASSET}.tar.gz"
 if command -v sha256sum >/dev/null 2>&1; then
   echo "$SHA256  $WORK/gitleaks.tar.gz" | sha256sum -c - >/dev/null
@@ -49,25 +53,36 @@ tar -xzf "$WORK/gitleaks.tar.gz" -C "$WORK" gitleaks
 # 42 means "found something", so a crash (exit 1) is never read as a finding.
 FOUND=42
 scan() {
-  "$WORK/gitleaks" "$@" --config .gitleaks.toml --redact --no-banner --exit-code "$FOUND"
+  "$WORK/gitleaks" "$@" --config "$CONFIG" --redact --verbose --no-banner --exit-code "$FOUND"
 }
 
-# `docs` as well as `src`: a `paths` allowlist can hide a whole folder.
-for dir in src docs; do
-  mkdir -p "$WORK/planted/$dir"
-  printf 'value: %s%s\n' 'ghp_' 'R7kQ2mX9vB4nT6wL1zC8pF3sH5jD0gYaEuKi' >"$WORK/planted/$dir/planted.txt"
-  code=0
-  scan dir "$WORK/planted/$dir" >/dev/null 2>&1 || code=$?
+# A `paths` entry stops matching files from being opened at all, whatever they
+# hold, and the planted secrets below cannot notice every such folder.
+if grep -Eq '^[[:space:]]*paths[[:space:]]*=' "$CONFIG"; then
+  echo "secret-scan: .gitleaks.toml has a 'paths' entry, which hides whole files." >&2
+  echo "Allow the one exact fake value with 'regexes' instead." >&2
+  exit 1
+fi
+
+# Written in halves so that this file does not trip the scan.
+plant() {
+  mkdir -p "$WORK/planted/$1"
+  printf '%s%s\n' "$2" "$3" >"$WORK/planted/$1/planted.txt"
+  local code=0
+  (cd "$WORK/planted/$1" && scan dir .) >/dev/null 2>&1 || code=$?
   if [[ "$code" != "$FOUND" ]]; then
-    echo "secret-scan: the scanner missed a planted fake token in $dir/ (exit $code)." >&2
-    echo "Check .gitleaks.toml: it needs [extend] useDefault = true and no broad 'paths'." >&2
+    echo "secret-scan: the scanner missed a planted fake $1 (exit $code)." >&2
+    echo "Check .gitleaks.toml: it needs [extend] useDefault = true and its own [[rules]]." >&2
     exit 1
   fi
-done
-echo "secret-scan: the scanner found the planted fake token."
+}
+plant token 'value: ghp_' 'R7kQ2mX9vB4nT6wL1zC8pF3sH5jD0gYaEuKi'
+plant database-password 'postgresql://app:' 'vR7kQ2mX9vB4nT6wL1zC8pF3@db.example.com:5432/app'
+echo "secret-scan: the scanner found the planted fake token and database password."
 
-echo "secret-scan: every file in the checkout"
-scan dir .
+echo "secret-scan: every tracked file"
+git checkout-index --all --prefix="$WORK/tree/"
+(cd "$WORK/tree" && scan dir .)
 
 if [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" ]]; then
   # CI checks out the merge commit, so HEAD^1 is the base branch.
@@ -76,5 +91,9 @@ if [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" ]]; then
     exit 1
   fi
   echo "secret-scan: each commit in this pull request"
-  scan git . --log-opts='HEAD^1..HEAD'
+  # --remerge-diff: git shows no changes for a merge commit by default, so a
+  # secret typed while resolving a conflict would be missed. Checked first,
+  # because an older git (before 2.35) does not know the option.
+  git log -1 --remerge-diff --format= HEAD >/dev/null
+  scan git . --log-opts='--remerge-diff HEAD^1..HEAD'
 fi
