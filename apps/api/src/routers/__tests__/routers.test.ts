@@ -69,7 +69,7 @@ describe('users router', () => {
 })
 
 describe('projects router', () => {
-  const validId = '00000000-0000-0000-0000-000000000001'
+  const validId = '00000000-0000-4000-8000-000000000001'
 
   it('list calls projectRepository.findByOwnerId', async () => {
     const ctx = makeContext({ userId: mockUser.id, user: mockUser })

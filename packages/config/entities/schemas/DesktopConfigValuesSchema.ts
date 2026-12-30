@@ -33,7 +33,7 @@ export const DesktopConfigValuesSchema = z.object({
       trpcUrl: z.string().url().default('http://localhost:3001/trpc'),
       revenueCatPublicApiKey: z.string().optional(),
     })
-    .default({}),
+    .prefault({}),
 })
 
 export type DesktopConfigValues = z.infer<typeof DesktopConfigValuesSchema>
