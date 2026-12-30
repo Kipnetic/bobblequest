@@ -36,7 +36,7 @@ T5   size-limit  e2e  doctor  ← T4
 | Job | Tier | Purpose |
 | --- | ---- | ------- |
 | `initialize` | T-1 | Creates the sticky PR comment with all sections in "queued" state |
-| `secret-scan` | T0 | Gitleaks scan of full history; blocks all installs on leak |
+| `secret-scan` | T0 | Gitleaks scan of all files and PR commits, self-tested first |
 | `commitlint` | T0 | Enforces Conventional Commits on all PR commits |
 | `setup` | T1 | Bun install, computes turbo `--filter` for affected packages, warms caches |
 | `format-check` | T1 | Biome CI format check |

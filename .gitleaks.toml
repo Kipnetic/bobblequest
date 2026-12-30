@@ -1,20 +1,35 @@
-# .gitleaks.toml — allowlist for known false-positive patterns in test fixtures,
-# documentation, and example files.
+# .gitleaks.toml: secret scanning settings, used by the pre-commit hook and by
+# scripts/secret-scan.sh in CI.
 #
-# All entries here are non-secret placeholder values used in unit tests, docs,
-# and examples. Real secrets must NEVER appear in this file or in source.
+# Two things here are load-bearing. Get either wrong and the scan reports
+# "no leaks found" over everything:
+#
+# 1. `[extend] useDefault = true`. A config with no [[rules]] does not fall back
+#    to the built-in ones: without this block it has no rules at all.
+# 2. No `paths` in an allowlist. A matching file is never opened, so a `paths`
+#    entry for docs/ hides every secret in docs/. A `regexes` entry beside it
+#    does not narrow it. Allow one exact fake value with `regexes` instead.
+#
+# Everything allowed below is either public by design or made up. Real secrets
+# must NEVER appear here or in source.
 
-title = "TS-Template Stack gitleaks config"
+title = "BobbleQuest gitleaks config"
+
+[extend]
+useDefault = true
 
 [[allowlists]]
-description = "Fake Clerk publishable keys used in test fixtures"
-regexes = ['''pk_test_abc123''']
+description = "Publishable keys, sent to every visitor's browser by design: Clerk and Stripe pk_, PostHog project phc_. Their secret counterparts (sk_, phx_) are still reported."
+regexes = [
+  '''^pk_(test|live)_[A-Za-z0-9+/=$_]+$''',
+  '''^phc_[A-Za-z0-9_]+$''',
+]
 
 [[allowlists]]
-description = "Fake PostHog key used in logging transport example"
-regexes = ['''phc_1234567890abcdef''']
-
-[[allowlists]]
-description = "Placeholder tokens in documentation plan files"
-paths = ['''plans/''', '''docs/''']
-regexes = ['''YOUR_TOKEN''']
+description = "Made-up values in tests, examples and docs, including the public jwt.io example token"
+regexes = [
+  '''YOUR_TOKEN''',
+  '''^sk_test_placeholder$''',
+  '''(?i)^sk_(live|test)_abcdefghijklmnop''',
+  '''eyJzdWIiOiIxMjM0NTY3ODkwI''',
+]
