@@ -26,8 +26,15 @@ pre-commit:
       glob: "*.{ts,tsx,mts,cts}"
       run: bunx turbo run test --filter=...[HEAD] --output-logs=errors-only
 
+    # `--staged` is what makes this read the commit: without it gitleaks scans
+    # nothing. A finding must fail the hook, so only a missing gitleaks may skip.
     secret-scan:
-      run: 'command -v gitleaks >/dev/null 2>&1 && gitleaks git --pre-commit --redact --verbose || echo "  gitleaks not installed locally; secret scan skipped (CI runs full scan)"'
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --pre-commit --staged --redact --verbose
+        else
+          echo "  gitleaks not installed locally; secret scan skipped (CI runs it)"
+        fi
 
 commit-msg:
   commands:

@@ -1,20 +1,56 @@
-# .gitleaks.toml — allowlist for known false-positive patterns in test fixtures,
-# documentation, and example files.
+# .gitleaks.toml: secret scanning settings, used by the pre-commit hook and by
+# scripts/secret-scan.sh in CI.
 #
-# All entries here are non-secret placeholder values used in unit tests, docs,
-# and examples. Real secrets must NEVER appear in this file or in source.
+# Two things here are load-bearing. Get either wrong and the scan reports
+# "no leaks found" over everything:
+#
+# 1. `[extend] useDefault = true`. A config with no [[rules]] does not fall back
+#    to the built-in ones: without this block it has no rules at all.
+# 2. No `paths` in an allowlist. A matching file is never opened, so a `paths`
+#    entry for docs/ hides every secret in docs/. A `regexes` entry beside it
+#    does not narrow it. Allow one exact fake value with `regexes` instead.
+#
+# Everything allowed below is either public by design or made up. Real secrets
+# must NEVER appear here or in source.
 
-title = "TS-Template Stack gitleaks config"
+title = "BobbleQuest gitleaks config"
+
+[extend]
+useDefault = true
+
+# The built-in rules do not know these. Test values are allowed below.
+[[rules]]
+id = "connection-string-password"
+description = "Password inside a database, cache or queue URL"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[a-z0-9]+)?://[^\s:@/'"`]*:([^\s@/'"`<>{}$]{12,})@'''
+entropy = 3
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp"]
+
+[[rules]]
+id = "provider-secret"
+description = "PostHog personal, webhook signing, OpenRouter, Resend or Google OAuth client secret"
+regex = '''\b(phx_[A-Za-z0-9]{30,}|whsec_[A-Za-z0-9+/=]{24,}|sk-or-v1-[a-f0-9]{64}|re_[A-Za-z0-9]{6,}_[A-Za-z0-9]{20,}|GOCSPX-[A-Za-z0-9_-]{20,})'''
+entropy = 3
+keywords = ["phx_", "whsec_", "sk-or-v1-", "re_", "gocspx-"]
 
 [[allowlists]]
-description = "Fake Clerk publishable keys used in test fixtures"
-regexes = ['''pk_test_abc123''']
+description = "Publishable keys, sent to every visitor's browser by design: Clerk and Stripe pk_, PostHog project phc_. Their secret counterparts (sk_, phx_) are still reported."
+regexes = [
+  '''^pk_(test|live)_[A-Za-z0-9+/=$_]+$''',
+  '''^phc_[A-Za-z0-9_]+$''',
+]
 
 [[allowlists]]
-description = "Fake PostHog key used in logging transport example"
-regexes = ['''phc_1234567890abcdef''']
+description = "Made-up values in tests, examples and docs, including the public jwt.io example token"
+regexes = [
+  '''YOUR_TOKEN''',
+  '''^sk_test_placeholder$''',
+  '''(?i)^sk_(live|test)_abcdefghijklmnop''',
+  '''\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
+]
 
 [[allowlists]]
-description = "Placeholder tokens in documentation plan files"
-paths = ['''plans/''', '''docs/''']
-regexes = ['''YOUR_TOKEN''']
+description = "Local development passwords and made-up test values"
+regexes = [
+  '''^redispassword$''',
+]

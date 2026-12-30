@@ -322,6 +322,7 @@ jobs:
               'Format check',
               'Lint',
               'Dependency audit',
+              'Secret scan',
               'Markdown lint',
               'Link check',
               'Typecheck',
@@ -469,6 +470,25 @@ jobs:
             *)         STATUS="cancelled" ;;
           esac
           echo "{\"name\":\"Lint\",\"status\":\"$STATUS\"}" >> "$RUNNER_TEMP/ci-status.jsonl"
+
+      # -----------------------------------------------------------------------
+      # Secret scan. It runs even when an earlier check failed, and first proves
+      # that the scanner can find a planted fake token.
+      # -----------------------------------------------------------------------
+      - name: Secret scan
+        id: secretscan
+        if: ${{ !cancelled() }}
+        run: bash scripts/secret-scan.sh
+
+      - name: Record secret scan
+        if: always()
+        run: |
+          case "${{ steps.secretscan.outcome }}" in
+            success)   STATUS="pass" ;;
+            failure)   STATUS="fail" ;;
+            *)         STATUS="cancelled" ;;
+          esac
+          echo "{\"name\":\"Secret scan\",\"status\":\"$STATUS\"}" >> "$RUNNER_TEMP/ci-status.jsonl"
 
       # -----------------------------------------------------------------------
       # Dependency audit
@@ -1014,6 +1034,7 @@ jobs:
               'Format check',
               'Lint',
               'Dependency audit',
+              'Secret scan',
               'Markdown lint',
               'Link check',
               'Typecheck',

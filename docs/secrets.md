@@ -45,9 +45,9 @@ log output, or Slack message:
 - OpenRouter API keys
 - Resend API keys
 
-The pre-commit `secret-scan` hook runs `gitleaks protect --staged --redact --verbose` on
-every commit. If gitleaks is not installed locally the scan is skipped with a warning; CI
-runs a full scan and will block the merge.
+The pre-commit secret scan runs `gitleaks git --pre-commit --staged --redact --verbose`
+on every commit. If gitleaks is not installed locally the scan is skipped with a warning. CI scans
+every file and each pull request commit (`scripts/secret-scan.sh`) and blocks the merge.
 
 ---
 
@@ -100,19 +100,25 @@ access-log audit, PHI/PII notification requirements, and postmortem filing oblig
 The pre-commit secret-scan command is:
 
 ```bash
-gitleaks protect --staged --redact --verbose
+gitleaks git --pre-commit --staged --redact --verbose
 ```
 
 Configured in `lefthook.yml` under `pre-commit.commands.secret-scan`. If `gitleaks` is not
-installed locally the check is advisory only; CI runs a full scan on every push and blocks
-merges on findings.
+installed locally the check is skipped, and a leak is only caught in CI, after it has been
+pushed. Install gitleaks locally.
 
-To run a full repo scan manually:
+To scan every file by hand:
 
 ```bash
-gitleaks detect --source . --redact --verbose
+bash scripts/secret-scan.sh
+```
+
+To scan the whole history:
+
+```bash
+gitleaks git . --redact --verbose
 ```
 
 ---
 
-_Last reviewed: 2026-04-28 — owner: TBD_
+_Last reviewed: 2026-04-28 — owner: TBD._
