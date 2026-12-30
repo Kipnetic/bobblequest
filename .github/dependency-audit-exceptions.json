@@ -1,19 +1,4 @@
 {
   "version": 1,
-  "exceptions": [
-    {
-      "id": "GHSA-vcc3-ghjq-m6fr",
-      "package": "decode-uri-component",
-      "reason": "Exponential decoding of malformed percent-encoding (moderate, affects <=0.4.2). Fixed in 0.5.0, which is ESM-only. The sole consumer is query-string 7 (CommonJS) under expo-router 6, which calls the result of require() directly, so an override would break routing in the mobile app. Client-side only: it parses deep-link query strings on the user's own device, and no server uses it. Expo SDK 58's expo-router no longer depends on query-string. Revisit at that upgrade.",
-      "owner": "garreth-kip",
-      "expires": "2027-03-29"
-    },
-    {
-      "id": "GHSA-qr28-fpjm-wq7f",
-      "package": "decode-uri-component",
-      "reason": "Quadratic replacement of percent-encoded runs (high, affects <=0.5.0). Same package, path and dead end as GHSA-vcc3-ghjq-m6fr: the fixed 0.5.1 is ESM-only too. Client-side only, on the user's own device. Review together.",
-      "owner": "garreth-kip",
-      "expires": "2027-03-29"
-    }
-  ]
+  "exceptions": []
 }

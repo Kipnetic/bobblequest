@@ -34,17 +34,30 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[/]$
  * After spawning, the child PID is written to `.stack/pids/<name>.pid` so
  * that a standalone `bun run stack:down` can kill it even when running in
  * a different process from the one that did the spawning.
+ *
+ * `prepare` runs to completion first, so the recorded PID stays the CLI's own.
  */
 function hostSpawn(
   name: string,
   cwd: string,
   command: string[],
+  prepare?: string[],
 ): (() => Bun.Subprocess) | undefined {
   const absDir = `${REPO_ROOT}/${cwd}`
   if (!existsSync(absDir)) {
     return undefined
   }
   return () => {
+    if (prepare) {
+      const { success } = Bun.spawnSync(prepare, {
+        cwd: absDir,
+        stdout: 'inherit',
+        stderr: 'inherit',
+      })
+      if (!success) {
+        console.error(`[${name}] "${prepare.join(' ')}" failed, so ${name} may not start`)
+      }
+    }
     const proc = Bun.spawn(command, {
       cwd: absDir,
       stdout: 'pipe',
@@ -104,6 +117,13 @@ export const SERVICES: StackService[] = [
   {
     name: 'desktop',
     kind: 'host',
-    spawn: hostSpawn('desktop', 'apps/desktop', ['bunx', 'electron-vite', 'dev']),
+    // Electron 42+ no longer downloads its binary at install, and electron-vite
+    // refuses to start without it. This is a no-op once the binary is there.
+    spawn: hostSpawn(
+      'desktop',
+      'apps/desktop',
+      ['bunx', 'electron-vite', 'dev'],
+      ['bunx', '--no-install', 'install-electron'],
+    ),
   },
 ]
